@@ -4,6 +4,13 @@
 
 Download the [portable plugin ZIP](../releases/dropped-chatgpt-portable.zip) and follow [Install from the ZIP](local-install.md). Select **dropped.** in a fresh local Codex chat, save a short idea and ask “What did I save?” A fresh installation uses its own inbox. To replay the existing JevZero experiment, use Jay’s demo machine. To create evidence on your own machine, follow **Run a new experiment on your project** below.
 
+## Test X folder selection and sync
+
+1. Open **Setup**. For your own installation, follow the X developer setup instructions if the client ID is missing. Register the callback displayed in Setup, enter your client ID privately with `npm run setup:x`, then start the local callback listener with `npm start`. A configured installation can go straight to **Connect X**.
+2. On the X authorization page, verify the account and grant read access. Return to Dropped, choose **Choose folders**, select one or more named folders, and save. For Jay’s demo choose **ideas-4-chatgpt**.
+3. Choose **Import chosen folders**. Check the added, updated, skipped and unavailable counts, then open **Inbox** and ask “Which of my saved ideas fits JevZero?” On the first live trial, the selected folder returned seven posts. A second import skipped all seven.
+4. To test another folder, open **Choose folders**, tick it, and save the full selection. Only selected folders participate in subsequent imports. Manual sync uses your configured X plan. The optional offline-access setting lets the app request a refresh token when authorizing.
+
 ## Review the existing experiment first
 
 In a fresh local Codex chat, select **dropped.** and say “Open my dropped. Workspace and show me which experiments are ready for review.” Choose **Review experiment** on the `jayozer/jevzero` card. If needed, say “Open Dropped experiment c74b95e3-9ad0-42aa-8745-baee454ee1fa.”
