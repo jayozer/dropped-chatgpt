@@ -7,3 +7,8 @@ dist/
 *.sqlite-wal
 owner-control.key
 .DS_Store
+
+# Extracted local install and private form answers
+releases/dropped-chatgpt-portable/
+submission/THREAD_IDS.md
+submission/SUBMISSION.md

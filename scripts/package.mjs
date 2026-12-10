@@ -153,6 +153,7 @@ export async function packagePlugin(argv) {
     const files = [
       'plugin.json',
       'assets/icon.png',
+      'assets/monogram.png',
       ...skills.map((name) => 'skills/' + name + '/SKILL.md'),
     ];
     for (const file of files) {

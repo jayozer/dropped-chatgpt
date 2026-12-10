@@ -29,6 +29,7 @@ test('both entrypoints accept an empty invocation and ship a self-contained view
     ['thread'],
   );
   const global = registered.get('dropped_open_inbox');
+  assert.equal(global.options.title, 'My drops');
   assert.deepEqual(global.options.meta['openai/ui'].entrypoints, [
     { type: 'global' },
   ]);
@@ -40,7 +41,10 @@ test('both entrypoints accept an empty invocation and ship a self-contained view
     (item) => item.uri === tool.options.meta.ui.resourceUri,
   );
   assert.equal(resource.mimeType, 'text/html;profile=mcp-app');
-  assert.equal(resource.uri, 'ui://dropped/workspace-v5.html');
+  assert.equal(resource.uri, 'ui://dropped/workspace-v7.html');
+  assert.equal(workspaceResource('ui://dropped/workspace-v6.html').text, resource.text);
+  assert.equal(workspaceResource('ui://dropped/workspace-v5.html').text, resource.text);
+  assert.match(resource.text, />My drops<\/button>/);
   assert.equal(workspaceResource('ui://dropped/workspace-v4.html').text, resource.text);
   assert.equal(workspaceResource('ui://dropped/workspace-v3.html').text, resource.text);
   assert.equal(workspaceResource('ui://dropped/workspace-v2.html').text, resource.text);

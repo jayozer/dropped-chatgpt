@@ -278,3 +278,21 @@ test('pagination preserves every pending review and the shortlist honors the inj
   assert.deepEqual(first.fits, []);
   assert.equal(workspaceHome(ctx).fits[0].ideaId, id.id);
 });
+
+test('short project names open the canonical Workspace and filter both runs and new ideas', (t) => {
+  const ctx = fixture(t);
+  const canonical = 'jayozer/jevzero';
+  ctx.services.listSelectedRepos = () => [{fullName:canonical}];
+  const measured = idea(ctx, 'Tried on JevZero');
+  addRun(ctx, measured, 'review-jevzero', {project:canonical, results:recorded('saved')});
+  const fresh = idea(ctx, 'Try this next');
+  fit(ctx, fresh, canonical, 90);
+  const home = workspaceHome(ctx, {project:'Jev_zero'});
+  assert.deepEqual(home.pendingReviews.map(r => r.runId), ['review-jevzero']);
+  assert.deepEqual(home.fits.map(f => f.ideaId), [fresh.id]);
+  const route = registry(viewTools).get('dropped_workspace');
+  assert.equal(route(ctx, {project:'Jev_zero'}).project, canonical);
+  ctx.services.listSelectedRepos = () => [{fullName:canonical}, {fullName:'other/jevzero'}];
+  assert.throws(() => route(ctx, {project:'Jev_zero'}), /Choose the full repository name/);
+  assert.throws(() => workspaceHome(ctx, {project:'Jev_zero'}), /Choose the full repository name/);
+});

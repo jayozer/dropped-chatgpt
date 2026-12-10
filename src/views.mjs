@@ -1,14 +1,15 @@
 import { readFileSync } from 'node:fs';
-import { getIdea, listIdeas } from './store.mjs';
+import { readPublicDemo } from './public-demo.mjs';
+import { getIdea, listIdeas, projectName } from './store.mjs';
 import { workspaceHome } from './workspace-home.mjs';
 import { rowFor } from './run-store.mjs';
 
-const uri = 'ui://dropped/workspace-v5.html';
-const workspaceUris = new Set([uri, 'ui://dropped/workspace-v4.html', 'ui://dropped/workspace-v3.html', 'ui://dropped/workspace-v2.html', 'ui://dropped/workspace-v1.html']);
+const uri = 'ui://dropped/workspace-v7.html';
+const workspaceUris = new Set([uri, 'ui://dropped/workspace-v6.html', 'ui://dropped/workspace-v5.html', 'ui://dropped/workspace-v4.html', 'ui://dropped/workspace-v3.html', 'ui://dropped/workspace-v2.html', 'ui://dropped/workspace-v1.html']);
 const template = (file) =>
   readFileSync(new URL('../ui/' + file, import.meta.url), 'utf8');
 const icon = readFileSync(
-  new URL('../plugin/assets/icon.png', import.meta.url),
+  new URL('../plugin/assets/monogram.png', import.meta.url),
 ).toString('base64');
 const html = template('workspace.html')
   .replace('/* APP_STYLE */', () => template('fonts.css') + '\n' + template('workspace.css'))
@@ -77,7 +78,7 @@ function route(ctx, { view, project, ideaId, runId, caseId, metricId }) {
       if (metricId && !results?.metrics?.some(item => item.id === metricId)) throw new Error('This metric is unavailable in the selected run.');
     }
   }
-  return {view:page, local:ctx.local === true, project, ideaId, runId,
+  return {view:page, local:ctx.local === true, project:projectName(ctx, project), ideaId, runId,
     ...(view === 'workspace' ? {explicitView:true} : {}),
     ...(caseId ? {caseId} : {}), ...(metricId ? {metricId} : {})};
 }
@@ -114,6 +115,17 @@ export function viewTools(register) {
     },
   );
   register(
+    'dropped_public_demo',
+    'Open or discuss the recorded public JevZero (Jev_zero) demo. Read its public source, five cases, and results. Use for this example even with no accounts connected. It does not run a new experiment or modify any repository.',
+    { type: 'object', properties: { caseId: { type: 'string', maxLength: 80 } }, additionalProperties: false },
+    readPublicDemo,
+    {
+      title: 'JevZero public demo',
+      annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+      meta: { ui: { resourceUri: uri, visibility: ['model', 'app'] } },
+    },
+  );
+  register(
     'dropped_workspace_home',
     'Read the signed-in owner’s pending reviews, active experiments, selected projects and up to three distinct eligible saved-idea fits.',
     { type:'object', properties:{project:{type:'string'}, offset:{type:'integer',minimum:0,maximum:2147483647}}, additionalProperties:false },
@@ -126,7 +138,7 @@ export function viewTools(register) {
     { type: 'object', properties: {}, additionalProperties: false },
     async (ctx) => ({ view: 'inbox', local: ctx.local === true }),
     {
-      title: 'Saved ideas',
+      title: 'My drops',
       icons: [toolIcon],
       annotations: { readOnlyHint: true },
       meta: {
@@ -162,7 +174,7 @@ export function viewTools(register) {
       };
     },
     {
-      title: 'Saved ideas',
+      title: 'My drops',
       annotations: { readOnlyHint: true },
       meta: { ui: { visibility: ['app'] } },
     },

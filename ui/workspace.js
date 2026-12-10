@@ -148,7 +148,56 @@
   function action(label, prompt, cls) {
     return button(label, () => chat(prompt), cls);
   }
-  function ownerDialog() {
+  async function ownerDialog() {
+    if (state.local === false) return hostedOwnerDialog();
+    if (unlocking) return false;
+    unlocking = true;
+    try {
+      const start = await bridge.request('tools/call', {name: 'dropped_request_panel_access', arguments: {}});
+      if (start?.isError) throw new Error(start.content?.[0]?.text || 'Could not request panel access.');
+      const {requestId, claimKey, expires} = start?._meta || {};
+      if (!/^[0-9A-F]{16}$/.test(requestId) || !claimKey) throw new Error('Open Dropped in a fresh local chat and try again.');
+      return await new Promise((resolve) => {
+        const dialog = el('dialog');
+        const result = p('');
+        result.setAttribute('role', 'status');
+        const close = (ok) => { dialog.close(); dialog.remove(); resolve(ok); };
+        const next = button('Continue', async () => {
+          if (Date.now() >= expires) {
+            close(false); note('Panel request expired. Choose the action again.', true); return;
+          }
+          try {
+            const response = await bridge.request('tools/call', {
+              name: 'dropped_claim_panel_access', arguments: {requestId, claimKey},
+            });
+            if (!dialog.isConnected) return;
+            if (response?.isError) throw new Error(response.content?.[0]?.text || 'Could not confirm panel access.');
+            if (response?._meta?.pending) { result.textContent = 'Waiting for confirmation in your terminal.'; return; }
+            const meta = response?._meta;
+            if (!meta?.droppedOwnerGrant || !meta.expires) throw new Error('Panel access was not granted.');
+            ownerGrant = meta.droppedOwnerGrant;
+            grantUntil = meta.expires;
+            close(true);
+          } catch (error) { result.textContent = error.message; }
+        }, 'primary');
+        const command = 'npm run approve-panel -- ' + requestId;
+        const copy = navigator.clipboard?.writeText && button('Copy command', async () => {
+          try { await navigator.clipboard.writeText(command); result.textContent = 'Command copied.'; }
+          catch { result.textContent = 'Select and copy the command shown above.'; }
+        });
+        dialog.append(h(2, 'Confirm this panel on your computer'),
+          p('In the Dropped runtime directory, run this command yourself. Confirm the matching request in your terminal, then choose Continue here.'),
+          group('stack', code(command), copy),
+          p('This request expires in five minutes. You can use owner controls for 30 minutes after approval.', 'muted'),
+          row(next, button('Cancel', () => close(false))), result);
+        dialog.addEventListener('cancel', (event) => { event.preventDefault(); close(false); });
+        document.body.append(dialog);
+        dialog.showModal();
+      });
+    } catch (error) { note(error.message, true); return false; }
+    finally { unlocking = false; }
+  }
+  function hostedOwnerDialog() {
     if (unlocking) return Promise.resolve(false);
     unlocking = true;
     return new Promise((resolve) => {
@@ -441,10 +490,11 @@
     showList();
     return group(
       'stack',
-      h(1, 'Saved ideas'),
+      h(1, 'My drops'),
       add,
       ideas.length ? filter.holder : null,
       list,
+      ideas.length ? null : row(button('Open JevZero demo', () => go('publicDemo', null, null, 'signature-at-cutoff'))),
     );
   }
   async function briefCard(brief, idea) {
@@ -1239,8 +1289,8 @@
   const review = window.droppedReview({
     state,bridge,el,group,p,h,row,button,link,empty,code,go,refresh,action,localVideo,note,canonical,remember,display,
   });
-  const renderers = { workspace:review.workspace, experiment:benchmark, answer, inbox, idea:ideaView, benchmark, setup };
-  const pageTitles = {workspace:'Workspace',experiment:'Experiment',answer:'Recommendations',inbox:'Inbox',idea:'Idea',benchmark:'Experiments',setup:'Setup'};
+  const renderers = { publicDemo:review.publicDemo, workspace:review.workspace, experiment:benchmark, answer, inbox, idea:ideaView, benchmark, setup };
+  const pageTitles = {publicDemo:'JevZero demo',workspace:'Workspace',experiment:'Experiment',answer:'Recommendations',inbox:'My drops',idea:'Idea',benchmark:'Experiments',setup:'Setup'};
   let explicitRoute = false;
   function openRoute(data) {
     if (!data || !Object.hasOwn(renderers,data.view)) return;

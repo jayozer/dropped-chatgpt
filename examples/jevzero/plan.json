@@ -1,0 +1,94 @@
+{
+  "id": "jevzero-signature-review",
+  "version": "1",
+  "adapter": "jevzero-adapter.mjs",
+  "cases": [
+    {
+      "id": "signature-above",
+      "input": {
+        "signatureRequested": 0.9,
+        "risk": 0.05,
+        "paymentDue": 0.1
+      },
+      "expected": {
+        "needsReview": true,
+        "paymentDueLabel": false,
+        "reviewRiskLabel": false
+      }
+    },
+    {
+      "id": "signature-at-cutoff",
+      "input": {
+        "signatureRequested": 0.65,
+        "risk": 0.05,
+        "paymentDue": 0.1
+      },
+      "expected": {
+        "needsReview": true,
+        "paymentDueLabel": false,
+        "reviewRiskLabel": false
+      }
+    },
+    {
+      "id": "signature-below",
+      "input": {
+        "signatureRequested": 0.64,
+        "risk": 0.05,
+        "paymentDue": 0.1
+      },
+      "expected": {
+        "needsReview": false,
+        "paymentDueLabel": false,
+        "reviewRiskLabel": false
+      }
+    },
+    {
+      "id": "existing-risk-route",
+      "input": {
+        "signatureRequested": 0.1,
+        "risk": 0.5,
+        "paymentDue": 0.1
+      },
+      "expected": {
+        "needsReview": true,
+        "paymentDueLabel": false,
+        "reviewRiskLabel": true
+      }
+    },
+    {
+      "id": "existing-payment-label",
+      "input": {
+        "signatureRequested": 0.1,
+        "risk": 0.05,
+        "paymentDue": 0.8
+      },
+      "expected": {
+        "needsReview": false,
+        "paymentDueLabel": true,
+        "reviewRiskLabel": false
+      }
+    }
+  ],
+  "metrics": [
+    {
+      "id": "routing_and_labels",
+      "label": "Correct review route and labels",
+      "unit": "fraction",
+      "kind": "exact_match",
+      "direction": "higher"
+    },
+    {
+      "id": "routing",
+      "label": "Correct review route",
+      "unit": "fraction",
+      "kind": "exact_match",
+      "direction": "higher",
+      "path": [
+        "needsReview"
+      ]
+    }
+  ],
+  "primaryMetric": "routing_and_labels",
+  "criterion": "Route contract attachments with a signature score of at least 0.65 into review. Preserve the below-cutoff case and existing risk and payment labels. Require 5 of 5 correct against the observed 3 of 5 exploratory baseline.",
+  "target": 0.4
+}

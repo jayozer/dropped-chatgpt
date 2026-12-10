@@ -3,6 +3,7 @@ import {
 } from 'node:crypto';
 
 import {setTimeout as pause} from 'node:timers/promises';
+import { resolveRepositoryName } from './repository-name.mjs';
 
 const providerNames = ['x', 'github'];
 
@@ -495,15 +496,15 @@ export function listSelectedRepos(ctx) {
 }
 
 async function scopedRepo(ctx,repository) {
-  if (typeof repository !== 'string' || !/^[a-z0-9.-]+\/[a-z0-9._-]+$/i.test(repository)) throw new Error('Use a selected owner/repository name.');
-  const name = repository.toLowerCase();
-  const chosen = listSelectedRepos(ctx).find(repo => repo.fullName.toLowerCase() === name);
+  const selected = listSelectedRepos(ctx);
+  const fullName = resolveRepositoryName(repository, selected.map(repo => repo.fullName));
+  const chosen = selected.find(repo => repo.fullName === fullName);
   if (!chosen) throw new Error('This repository is outside your repository selection.');
   // Resolve by immutable GitHub ID on every operation so a name transferred to another
   // repository never inherits the previous owner's selection.
   const accountId = account(ctx,'github').account_id;
   const live = await api(ctx,'github','/repositories/'+encodeURIComponent(chosen.id));
-  if (String(live.id) !== chosen.id || live.full_name.toLowerCase() !== name) throw new Error('Repository identity changed. Reload the picker and select it again.');
+  if (String(live.id) !== chosen.id || live.full_name.toLowerCase() !== chosen.fullName.toLowerCase()) throw new Error('Repository identity changed. Reload the picker and select it again.');
   return {repository:live.full_name,path:'/repos/'+live.full_name,defaultBranch:live.default_branch,repositoryId:chosen.id,accountId};
 }
 

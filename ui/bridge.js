@@ -213,7 +213,7 @@
         'ui/initialize',
         {
           protocolVersion: '2026-01-26',
-          appInfo: { name: 'dropped.', version: '1.0.3' },
+          appInfo: { name: 'dropped.', version: '1.0.6' },
           appCapabilities: {
             availableDisplayModes: ['inline', 'fullscreen', 'pip'],
           },

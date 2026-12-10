@@ -13,6 +13,8 @@ import {Client} from '@modelcontextprotocol/sdk/client/index.js';
 import {StdioClientTransport} from '@modelcontextprotocol/sdk/client/stdio.js';
 import {StreamableHTTPClientTransport} from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import {service} from '../src/server.mjs';
+import {openDatabase} from '../src/store.mjs';
+import {approvePanelRequest} from '../src/auth.mjs';
 import {exportJWK,generateKeyPair,SignJWT} from 'jose';
 
 const run = promisify(execFile);
@@ -31,6 +33,19 @@ async function workspace(t) {
 async function ownerCode(env) {
   const result=await run(process.execPath,[serverPath,'--owner-code'],{env:{PATH:process.env.PATH,...env}});
   return result.stdout.trim();
+}
+
+async function authorizeLocal(client,env) {
+  const start=await call(client,'dropped_request_panel_access');
+  const {requestId,claimKey}=start._meta;
+  const claim=()=>call(client,'dropped_claim_panel_access',{requestId,claimKey});
+  assert.equal((await claim())._meta?.pending,true);
+  const db=openDatabase(env.DROPPED_DB_PATH);
+  try { approvePanelRequest({local:true,owner:env.DROPPED_OWNER_ID||'owner',db},requestId); }
+  finally { db.close(); }
+  const granted=await claim();
+  assert.equal((await claim()).isError,true);
+  return granted;
 }
 
 async function startLocal(t,env) {
@@ -69,11 +84,12 @@ test('stdio negotiates MCP and exposes the inbox, idea resource and owner-only t
   const read=async c=>JSON.parse((await c.readResource({uri})).contents[0].text).idea;
   assert.equal((await read(client)).title,'Reduce processing cost');
 
-  const invalid=await call(client,'dropped_unlock_controls',{code:'incorrect-test-code'});
-  assert.equal(invalid.isError,true);
+  assert.ok(!tools.some(tool=>tool.name==='dropped_unlock_controls'));
+  assert.deepEqual(tools.find(tool=>tool.name==='dropped_request_panel_access')._meta.ui.visibility,['app']);
+  await assert.rejects(call(client,'dropped_unlock_controls',{code:secret}));
   const args={ideaId:idea.id,action:'try'};
   assert.equal((await call(client,'dropped_triage',args)).isError,true);
-  const unlocked=await call(client,'dropped_unlock_controls',{code:secret});
+  const unlocked=await authorizeLocal(client,env);
   assert.ok(unlocked._meta.droppedOwnerGrant);
   const grant=unlocked._meta.droppedOwnerGrant;
   assert.ok(!JSON.stringify(unlocked.content).includes(grant));
@@ -87,7 +103,27 @@ test('stdio negotiates MCP and exposes the inbox, idea resource and owner-only t
   assert.match(denied.content[0].text,/Unlock owner controls/);
 });
 
-test('the owner-code command returns the configured control code for stdio and local HTTP',async t=>{
+test('a panel grant is bound to its request, local owner and expiry',async t=>{
+  const {env}=await workspace(t);
+  const client=await startLocal(t,env);
+  const other=await startLocal(t,{...env,DROPPED_OWNER_ID:'another-owner'});
+  const first=(await call(client,'dropped_request_panel_access'))._meta;
+  const second=(await call(client,'dropped_request_panel_access'))._meta;
+  assert.ok(first.requestId!==second.requestId);
+  const claim=(c,requestId,claimKey)=>call(c,'dropped_claim_panel_access',{requestId,claimKey});
+  assert.equal((await claim(client,first.requestId,second.claimKey)).isError,true);
+  assert.equal((await claim(other,first.requestId,first.claimKey)).isError,true);
+  await assert.rejects(run(process.execPath,[serverPath,'--approve-panel',first.requestId],{env:{PATH:process.env.PATH,...env}}),/Run this command yourself in a local terminal/);
+  const db=openDatabase(env.DROPPED_DB_PATH);
+  try {
+    assert.throws(()=>approvePanelRequest({db,local:true,owner:'another-owner'},first.requestId),/unavailable/);
+    db.prepare('UPDATE panel_requests SET expires=0 WHERE request_id=?').run(first.requestId);
+    assert.throws(()=>approvePanelRequest({db,local:true,owner:'owner'},first.requestId),/expired/);
+    assert.equal((await claim(client,first.requestId,first.claimKey)).isError,true);
+  } finally {db.close();}
+});
+
+test('the legacy HTTP owner-code command honors settings and is unavailable as a desktop tool',async t=>{
   const {env}=await workspace(t);
   const code=randomBytes(20).toString('base64url');
   const configured={...env,DROPPED_OWNER_TOKEN:randomBytes(32).toString('hex')};
@@ -100,8 +136,8 @@ test('the owner-code command returns the configured control code for stdio and l
   });
   assert.ok(result.stdout.trim()===override,'the normal npm command must honor a shell override');
   const client=await startLocal(t,configured);
-  const unlocked=await call(client,'dropped_unlock_controls',{code});
-  assert.ok(unlocked._meta?.droppedOwnerGrant);
+  await assert.rejects(call(client,'dropped_unlock_controls',{code}));
+  assert.ok((await authorizeLocal(client,configured))._meta?.droppedOwnerGrant);
 });
 
 async function listen(t,server) {
@@ -203,7 +239,7 @@ test('an open stdio session sees newly configured providers and benchmarks while
   const stable='DROPPED_TOKEN_KEY='+key+'\nDROPPED_CONTROL_CODE='+code+'\n';
   await writeFile(env.DROPPED_ENV_FILE,stable);
   const client=await startLocal(t,env);
-  const grant=(await call(client,'dropped_unlock_controls',{code}))._meta.droppedOwnerGrant;
+  const grant=(await authorizeLocal(client,env))._meta.droppedOwnerGrant;
   const connect=()=>call(client,'connect_provider',{provider:'github',ownerGrant:grant});
   assert.equal((await connect()).isError,true);
   const idea=(await call(client,'dropped_save_idea',{text:'Settings test.'})).structuredContent.idea;
@@ -222,6 +258,5 @@ test('an open stdio session sees newly configured providers and benchmarks while
   await writeFile(env.DROPPED_ENV_FILE,changed+'DROPPED_OWNER_ID=another-owner\n');
   assert.equal((await call(client,'dropped_list_ideas')).isError,true);
   await writeFile(env.DROPPED_ENV_FILE,changed.replace(code,'new-owner-control-code'));
-  assert.equal((await call(client,'dropped_unlock_controls',{code:'new-owner-control-code'})).isError,true);
-  assert.ok((await call(client,'dropped_unlock_controls',{code}))._meta.droppedOwnerGrant);
+  assert.ok((await authorizeLocal(client,env))._meta.droppedOwnerGrant);
 });

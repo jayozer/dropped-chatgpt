@@ -10,9 +10,10 @@ import { ListToolsRequestSchema, CallToolRequestSchema, ListResourcesRequestSche
   ReadResourceRequestSchema, ErrorCode, McpError } from '@modelcontextprotocol/sdk/types.js';
 import { openDatabase } from './store.mjs';
 import { loadLocalEnv, sessionSettings } from './config.mjs';
-import { authenticate,assertControls,controlsCode } from './auth.mjs';
+import { approvePanelRequest,authenticate,assertControls,controlsCode } from './auth.mjs';
 import { tasteTools } from './taste-review.mjs';
 import { coreTools } from './tools.mjs';
+import { toolAnnotations } from './tool-annotations.mjs';
 import { providerHttp, providerTools } from './providers.mjs';
 import { workerTools, initRuns } from './worker.mjs';
 import { viewTools, resources, workspaceResource, viewCapabilities,readIdeaResource,ideaResourceTemplate } from './views.mjs';
@@ -24,7 +25,7 @@ function register(name,description,schema,handler,options={}) {
   if (registry.has(name)) throw new Error('Duplicate tool: '+name);
   const inputSchema=options.ownerOnly?{...schema,properties:{...schema.properties,ownerGrant:{type:'string',maxLength:256}},required:[...(schema.required||[]),'ownerGrant']}:schema;
   const meta=options.ownerOnly?{...options.meta,ui:{...options.meta?.ui,visibility:['app']}}:options.meta;
-  const annotations=options.annotations??{};
+  const annotations={...options.annotations,...toolAnnotations(name)};
   const tool={name,description,inputSchema,annotations,...(options.title?{title:options.title}:{}),
     ...(meta?{_meta:meta}:{}),...(options.icons?{icons:options.icons}:{})};
   registry.set(name,{tool,options,handler,validate:ajv.compile(inputSchema)});
@@ -35,10 +36,11 @@ export function createProtocol(ctx, readSettings) {
   const context = () => readSettings ? {...ctx,env:sessionSettings(ctx.env,readSettings)} : ctx;
   const server=new Server({name:'dropped-chatgpt',version:pkg.version},{
     capabilities:{tools:{},resources:{},extensions:viewCapabilities,experimental:viewCapabilities}});
-  server.setRequestHandler(ListToolsRequestSchema,async()=>({tools:[...registry.values()].map(e=>e.tool)}));
+  const available = ({options}) => !(options.localOnly && !ctx.local || options.hostedOnly && ctx.local);
+  server.setRequestHandler(ListToolsRequestSchema,async()=>({tools:[...registry.values()].filter(available).map(e=>e.tool)}));
   server.setRequestHandler(CallToolRequestSchema,async({params})=>{
     const action=registry.get(params.name);
-    if (!action) throw new McpError(ErrorCode.InvalidParams,'Unknown tool.');
+    if (!action || !available(action)) throw new McpError(ErrorCode.InvalidParams,'Unknown tool.');
     const args={...(params.arguments||{})};
     try {
       if (!action.validate(args)) throw new Error('Check tool input: '+ajv.errorsText(action.validate.errors));
@@ -119,6 +121,23 @@ export function service(env=process.env, readSettings) {
 }
 export async function main(argv=process.argv.slice(2)) {
   const env=loadLocalEnv();
+  if (argv[0] === '--approve-panel') {
+    const requestId = argv[1];
+    if (argv.length !== 2 || !/^[0-9A-F]{16}$/.test(requestId || '')) throw new Error('Use the request ID shown in the Dropped panel.');
+    if (!process.stdin.isTTY || !process.stdout.isTTY) throw new Error('Run this command yourself in a local terminal.');
+    const {createInterface} = await import('node:readline/promises');
+    const terminal = createInterface({input: process.stdin, output: process.stdout});
+    let answer;
+    try {
+      answer = await terminal.question('Allow owner controls for Dropped panel ' + requestId + ' for 30 minutes? [y/N] ');
+    } finally { terminal.close(); }
+    if (!/^y(es)?$/i.test(answer.trim())) { console.log('Panel access was not approved.'); return; }
+    const db = openDatabase(env.DROPPED_DB_PATH);
+    try { approvePanelRequest({db, local:true, owner:env.DROPPED_OWNER_ID || 'owner'}, requestId); }
+    finally { db.close(); }
+    console.log('Approved. Return to the Dropped panel and choose Continue.');
+    return;
+  }
   if (argv.includes('--owner-code')) {
     const code=controlsCode({env,owner:env.DROPPED_OWNER_ID || 'owner',local:true});
     if (!code || code.length<12 || code.length>256) throw new Error('Set a control code between 12 and 256 characters for this owner.');

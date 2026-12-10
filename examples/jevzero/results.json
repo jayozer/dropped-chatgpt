@@ -1,0 +1,153 @@
+{
+  "baseSha": "95914a4ceec674a8b52179404526c65a7d61b536",
+  "headSha": "468d3a3e59c120d42b6fdfc54d2c77940af0ab25",
+  "results": {
+    "kind": "comparison",
+    "benchmarkId": "jevzero-signature-review",
+    "version": "1",
+    "caseCount": 5,
+    "cases": [
+      {
+        "id": "signature-above",
+        "input": {
+          "signatureRequested": 0.9,
+          "risk": 0.05,
+          "paymentDue": 0.1
+        },
+        "expected": {
+          "needsReview": true,
+          "paymentDueLabel": false,
+          "reviewRiskLabel": false
+        },
+        "base": {
+          "needsReview": false,
+          "paymentDueLabel": false,
+          "reviewRiskLabel": false
+        },
+        "candidate": {
+          "needsReview": true,
+          "paymentDueLabel": false,
+          "reviewRiskLabel": false
+        }
+      },
+      {
+        "id": "signature-at-cutoff",
+        "input": {
+          "signatureRequested": 0.65,
+          "risk": 0.05,
+          "paymentDue": 0.1
+        },
+        "expected": {
+          "needsReview": true,
+          "paymentDueLabel": false,
+          "reviewRiskLabel": false
+        },
+        "base": {
+          "needsReview": false,
+          "paymentDueLabel": false,
+          "reviewRiskLabel": false
+        },
+        "candidate": {
+          "needsReview": true,
+          "paymentDueLabel": false,
+          "reviewRiskLabel": false
+        }
+      },
+      {
+        "id": "signature-below",
+        "input": {
+          "signatureRequested": 0.64,
+          "risk": 0.05,
+          "paymentDue": 0.1
+        },
+        "expected": {
+          "needsReview": false,
+          "paymentDueLabel": false,
+          "reviewRiskLabel": false
+        },
+        "base": {
+          "needsReview": false,
+          "paymentDueLabel": false,
+          "reviewRiskLabel": false
+        },
+        "candidate": {
+          "needsReview": false,
+          "paymentDueLabel": false,
+          "reviewRiskLabel": false
+        }
+      },
+      {
+        "id": "existing-risk-route",
+        "input": {
+          "signatureRequested": 0.1,
+          "risk": 0.5,
+          "paymentDue": 0.1
+        },
+        "expected": {
+          "needsReview": true,
+          "paymentDueLabel": false,
+          "reviewRiskLabel": true
+        },
+        "base": {
+          "needsReview": true,
+          "paymentDueLabel": false,
+          "reviewRiskLabel": true
+        },
+        "candidate": {
+          "needsReview": true,
+          "paymentDueLabel": false,
+          "reviewRiskLabel": true
+        }
+      },
+      {
+        "id": "existing-payment-label",
+        "input": {
+          "signatureRequested": 0.1,
+          "risk": 0.05,
+          "paymentDue": 0.8
+        },
+        "expected": {
+          "needsReview": false,
+          "paymentDueLabel": true,
+          "reviewRiskLabel": false
+        },
+        "base": {
+          "needsReview": false,
+          "paymentDueLabel": true,
+          "reviewRiskLabel": false
+        },
+        "candidate": {
+          "needsReview": false,
+          "paymentDueLabel": true,
+          "reviewRiskLabel": false
+        }
+      }
+    ],
+    "metrics": [
+      {
+        "id": "routing_and_labels",
+        "kind": "exact_match",
+        "label": "Correct review route and labels",
+        "unit": "fraction",
+        "direction": "higher",
+        "base": 0.6,
+        "candidate": 1,
+        "delta": 0.4
+      },
+      {
+        "id": "routing",
+        "kind": "exact_match",
+        "label": "Correct review route",
+        "unit": "fraction",
+        "direction": "higher",
+        "base": 0.6,
+        "candidate": 1,
+        "delta": 0.4
+      }
+    ],
+    "primaryMetric": "routing_and_labels",
+    "criterion": "Route contract attachments with a signature score of at least 0.65 into review. Preserve the below-cutoff case and existing risk and payment labels. Require 5 of 5 correct against the observed 3 of 5 exploratory baseline.",
+    "target": 0.4,
+    "outcome": "win"
+  }
+}

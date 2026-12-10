@@ -1,6 +1,6 @@
 {
   "name": "dropped-chatgpt",
-  "version": "1.0.3",
+  "version": "1.0.6",
   "private": true,
   "type": "module",
   "engines": {
@@ -12,6 +12,7 @@
     "worker": "node src/worker.mjs",
     "test": "node --test",
     "package:plugin": "node scripts/package.mjs",
+    "approve-panel": "node src/server.mjs --approve-panel",
     "owner-code": "node src/server.mjs --owner-code",
     "setup:x": "node scripts/setup-x.mjs",
     "setup:local": "node scripts/setup-local.mjs"

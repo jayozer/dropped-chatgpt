@@ -39,9 +39,67 @@ export function controlsCode(ctx) {
 }
 function init(ctx) {
   ctx.db.exec(`CREATE TABLE IF NOT EXISTS control_grants(owner TEXT NOT NULL, hash TEXT PRIMARY KEY, expires INTEGER NOT NULL);
+    CREATE TABLE IF NOT EXISTS panel_requests (
+      owner TEXT NOT NULL, request_id TEXT PRIMARY KEY, claim_hash TEXT NOT NULL,
+      expires INTEGER NOT NULL, approved INTEGER NOT NULL DEFAULT 0
+    );
     CREATE TABLE IF NOT EXISTS control_attempts(owner TEXT PRIMARY KEY, failures INTEGER NOT NULL, since INTEGER NOT NULL);`);
 }
+export function requestPanelAccess(ctx) {
+  if (!ctx.local) throw new Error('Open a local Dropped panel to request desktop access.');
+  init(ctx);
+  const now = Date.now();
+  ctx.db.prepare('DELETE FROM panel_requests WHERE expires <= ?').run(now);
+  const requestId = randomBytes(8).toString('hex').toUpperCase();
+  const claimKey = randomBytes(32).toString('base64url');
+  const expires = now + 5 * 60_000;
+  const inserted = ctx.db.prepare(`
+    INSERT INTO panel_requests(owner, request_id, claim_hash, expires)
+    SELECT ?, ?, ?, ? WHERE (SELECT count(*) FROM panel_requests WHERE owner = ?) < 12
+  `).run(ctx.owner, requestId, digest(claimKey).toString('hex'), expires, ctx.owner);
+  if (!inserted.changes) throw new Error('Too many pending panel requests. Wait five minutes and try again.');
+  return {
+    content: [{type: 'text', text: 'Waiting for the owner to authorize the local panel.'}],
+    _meta: {requestId, claimKey, expires},
+  };
+}
+
+// Called by the local terminal command. No MCP tool can approve a request.
+export function approvePanelRequest(ctx, requestId) {
+  if (!ctx.local) throw new Error('Confirm panel access on the computer running Dropped.');
+  init(ctx);
+  const approved = ctx.db.prepare(`
+    UPDATE panel_requests SET approved = 1 WHERE owner = ? AND request_id = ? AND expires > ?
+  `).run(ctx.owner, requestId, Date.now());
+  if (!approved.changes) throw new Error('This panel request is unavailable or expired. Start again in Dropped.');
+}
+
+export function claimPanelAccess(ctx, {requestId, claimKey}) {
+  if (!ctx.local) throw new Error('Return to the local Dropped panel to finish.');
+  init(ctx);
+  const now = Date.now();
+  const claimHash = digest(claimKey).toString('hex');
+  ctx.db.exec('BEGIN IMMEDIATE');
+  try {
+    const request = ctx.db.prepare(`
+      SELECT approved FROM panel_requests WHERE owner = ? AND request_id = ? AND claim_hash = ? AND expires > ?
+    `).get(ctx.owner, requestId, claimHash, now);
+    if (!request) throw new Error('This panel request is unavailable or expired. Start again in Dropped.');
+    let result = {content: [{type: 'text', text: 'Awaiting terminal confirmation.'}], _meta: {pending: true}};
+    if (request.approved) {
+      ctx.db.prepare('DELETE FROM panel_requests WHERE request_id = ?').run(requestId);
+      result = issueGrant(ctx, now);
+    }
+    ctx.db.exec('COMMIT');
+    return result;
+  } catch (error) {
+    ctx.db.exec('ROLLBACK');
+    throw error;
+  }
+}
+
 export function unlock(ctx,code) {
+  if (ctx.local) throw new Error('Authorize the local panel from your terminal.');
   init(ctx);
   const now=Date.now();
   const last=ctx.db.prepare('SELECT * FROM control_attempts WHERE owner=?').get(ctx.owner);
@@ -53,6 +111,9 @@ export function unlock(ctx,code) {
     throw new Error('Owner controls are locked. Enter the control code set for this account.');
   }
   ctx.db.prepare('DELETE FROM control_attempts WHERE owner=?').run(ctx.owner);
+  return issueGrant(ctx, now);
+}
+function issueGrant(ctx, now) {
   ctx.db.prepare('DELETE FROM control_grants WHERE expires<=?').run(now);
   const grant=randomBytes(32).toString('base64url');
   const expires=now+1800000;

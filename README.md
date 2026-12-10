@@ -32,7 +32,11 @@ Open a fresh local chat, select **Dropped**, and say “Save this for later” w
 
 The desktop client starts the local MCP process over stdio. Keep the checkout and its installed dependencies in place. Rebuild the local package if the checkout moves. The generated ZIP is `dist/dropped-chatgpt-local.zip`. The adjacent local marketplace is the install source for Codex.
 
-Local setup creates private settings at `~/.config/dropped-chatgpt/settings.env` and uses SQLite at `~/.local/share/dropped-chatgpt/dropped.sqlite` by default. The server, worker, and owner controls read the same configuration. Set `DROPPED_ENV_FILE` to select a different file. Run `npm run owner-code` in your own terminal and enter the resulting code into the panel’s owner control when prompted. That code authorizes interactive actions such as approving a brief or a merge.
+Local setup creates private settings at `~/.config/dropped-chatgpt/settings.env` and uses SQLite at `~/.local/share/dropped-chatgpt/dropped.sqlite` by default. The server, worker, and owner controls read the same configuration. Set `DROPPED_ENV_FILE` to select a different file. For local owner actions, run the panel’s one-time `npm run approve-panel -- REQUEST_ID` command in the runtime directory, confirm the matching request in your terminal, then choose **Continue** in Dropped. Build and merge each keep their own confirmation.
+
+## Try the public JevZero demo
+
+Ask **“Open the Jev_zero demo”** in a local Dropped chat, or choose **Open JevZero demo** in an empty Workspace. It opens a read-only replay of five routing and labeling checks with links to the public PR and tested revisions. The replay works without accounts. For new experiments use a repository you can access, or a fork you control. [Judge walkthrough](docs/end-to-end-test.md)
 
 ## Connect your projects
 

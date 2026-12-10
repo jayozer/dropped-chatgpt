@@ -4,16 +4,17 @@ import path from 'node:path';
 
 // Only these first-party files belong in a distributable runtime.
 const runtimeFiles = [
-  'package.json', 'package-lock.json', 'plugin/assets/icon.png',
+  'package.json', 'package-lock.json', 'plugin/assets/icon.png', 'plugin/assets/monogram.png',
   'src/auth.mjs', 'src/build-options.mjs', 'src/config.mjs',
   'src/local-capture.mjs', 'src/providers.mjs', 'src/run-benchmark.mjs',
   'src/run-executor.mjs', 'src/run-store.mjs', 'src/server.mjs',
   'src/source.mjs', 'src/store.mjs', 'src/subscription-runner.mjs',
-  'src/taste-review.mjs', 'src/tools.mjs', 'src/views.mjs',
-  'src/worker.mjs', 'src/workspace-home.mjs',
+  'src/taste-review.mjs', 'src/tool-annotations.mjs', 'src/tools.mjs', 'src/views.mjs',
+  'src/worker.mjs', 'src/workspace-home.mjs', 'src/repository-name.mjs', 'src/public-demo.mjs',
   'ui/bridge.js', 'ui/fonts.css', 'ui/review.js', 'ui/taste.js',
   'ui/workspace.css', 'ui/workspace.html', 'ui/workspace.js',
   'scripts/connect-github.mjs', 'scripts/import-capture.mjs', 'scripts/setup-local.mjs', 'scripts/setup-x.mjs',
+  'scripts/replay-jevzero.mjs', 'examples/jevzero/plan.json', 'examples/jevzero/jevzero-adapter.mjs', 'examples/jevzero/results.json',
   'worker/compose.yaml', 'worker/Dockerfile', 'worker/gateway.mjs',
   'docs/providers.md', 'docs/worker.md',
 ];

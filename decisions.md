@@ -52,3 +52,9 @@ The owner’s signed-in local Codex CLI is the default interactive builder. Dock
 ## December 10, 2026 — Keep functional evidence and human preference separately
 
 For a new feature, test an observable behavior and optionally record its previous workaround and the candidate doing the same task. The owner can compare two clips blind, pick A, B, or Neither, or skip the comparison. Reveal the versions after that choice. Record an independent one-to-five-star candidate rating with an optional explanation. Four or five stars recommends Keep. The owner can leave the draft open, save Keep, or explicitly confirm a merge of the tested revision.
+
+## December 10, 2026 — Hackathon package and demo films
+
+Use the portable local build for the live demo and upload its desktop draft ZIP on the OpenAI Plugins dashboard. The signed-in Cerebral Valley form requires a successful draft upload for judging. Submission for public directory review and publication are later decisions. A judge can inspect the recorded JevZero experiment on a fresh installation and optionally reproduce its five cases from the public commits.
+
+For promo films, use HyperFrames Studio or HyperFrames by HeyGen for motion, with HeyGen Video, Voice & Avatar or fal when the story calls for generated media. Open on the real draft for five seconds, rewind to the exact save prompt, show the conversation beside the actual Workspace, and end on the owner’s decision. Show which build settings the owner chooses before Auto mode runs.

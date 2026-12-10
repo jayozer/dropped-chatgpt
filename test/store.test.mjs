@@ -241,3 +241,46 @@ test('old queues and saved policies retain API billing and remote sessions canno
     assert.ok(options.providers.filter(p=>p.id.endsWith('chatgpt')).every(p=>!p.available));
   }
 });
+
+test('Jev_zero stays on the selected JevZero repo from saved idea through verified fit and brief', async (t) => {
+  const ctx = session(t);
+  const canonical = 'jayozer/jevzero';
+  ctx.services.listSelectedRepos = () => [];
+  const early = saveIdea(ctx, {text:'An idea saved before I selected a repository', project:'Jev-zero'});
+  ctx.services.listSelectedRepos = () => [{fullName:canonical}];
+  ctx.services.getRepoEvidence = async (ctx, {repository}) => {
+    assert.equal(repository, canonical);
+    return {sha, path:'README.md', text:'classify email', url:'https://github.com/' + canonical};
+  };
+  const saved = saveIdea(ctx, {text:'test a routing decision', project:'Jev_zero'});
+  assert.equal(saved.project, canonical);
+  assert.deepEqual(new Set(listIdeas(ctx, {project:'Jev_zero'}).map(i => i.id)), new Set([saved.id,early.id]));
+  const earlyFit = await verifyFit(ctx, {
+    ideaId:early.id, repository:canonical, path:'README.md', repoQuote:'classify email',
+    sourceQuote:early.text, reason:'Related to email', test:'Read labels',
+  });
+  assert.equal(earlyFit.breakdown.projectAlignment, 30);
+  triage(ctx, {ideaId:early.id, action:'reject'});
+  const fit = await verifyFit(ctx, {
+    ideaId:saved.id, repository:'JevZero', path:'README.md', repoQuote:'classify email',
+    sourceQuote:saved.text, reason:'Both categorize messages', test:'Compare the two labels',
+  });
+  assert.equal(fit.repository, canonical);
+  assert.equal(fit.breakdown.projectAlignment, 30);
+  for (const name of ['JevZero', 'Jev_zero', 'jev-zero', 'JAYOZER/JEVZERO']) {
+    assert.deepEqual(shortlist(ctx, name), [fit]);
+  }
+  const brief = await saveBrief(ctx, {
+    ideaId:saved.id, repository:'jev-zero', change:'Compare a new route', test:fit.test,
+    metric:'Correct labels', win:'More correct labels',
+  });
+  assert.equal(brief.repository, canonical);
+  ctx.services.listSelectedRepos = () => [{fullName:canonical}, {fullName:'other/jevzero'}];
+  assert.throws(() => shortlist(ctx, 'Jev_zero'), /jayozer\/jevzero, other\/jevzero/);
+  assert.deepEqual(shortlist(ctx, canonical), [fit]);
+  assert.deepEqual(listIdeas(ctx, {project:canonical}).map(i => i.id), [saved.id]);
+  assert.deepEqual(shortlist(ctx, 'unknown/jevzero'), []);
+  assert.deepEqual(shortlist(ctx, 'jayozer/jev_zero'), []);
+  ctx.services.listSelectedRepos = () => [];
+  assert.deepEqual(shortlist(ctx, 'Jev_zero'), []);
+});

@@ -26,7 +26,10 @@ test('real local package points to the checkout and contains exactly the nine de
       .trim()
       .split('\n');
     assert.equal(files.filter((x) => x.endsWith('SKILL.md')).length, 9);
-    assert.ok(files.includes('assets/icon.png'));
+    const listing = jsonEntry(file, 'plugin.json').extensions['com.openai'].interface;
+    for (const asset of [listing.logo, listing.composerIcon]) {
+      assert.ok(files.includes(asset.replace(/^\.\//, '')));
+    }
     const market = join(dir, 'dropped-local-marketplace');
     const catalog = JSON.parse(
       await readFile(join(market, '.agents/plugins/marketplace.json'), 'utf8'),
@@ -145,6 +148,19 @@ test('portable ZIP runs its own stdio server from a relocated installation', asy
     try {
       await client.connect(transport);
       assert.equal(client.getServerVersion().name, 'dropped-chatgpt');
+      const { tools } = await client.listTools();
+      for (const tool of tools) {
+        for (const hint of ['readOnlyHint', 'destructiveHint', 'openWorldHint']) {
+          assert.equal(typeof tool.annotations?.[hint], 'boolean', tool.name + ' must declare ' + hint);
+        }
+      }
+      const hints = Object.fromEntries(tools.map(tool => [tool.name, tool.annotations]));
+      assert.deepEqual(hints.get_repo_evidence, { readOnlyHint: true, destructiveHint: false, openWorldHint: false });
+      assert.deepEqual(hints.dropped_note, { readOnlyHint: false, destructiveHint: false, openWorldHint: false });
+      assert.deepEqual(hints.sync_x_bookmarks, { readOnlyHint: false, destructiveHint: true, openWorldHint: false });
+      for (const name of ['dropped_read_source', 'dropped_approve_build', 'dropped_auto_run', 'retry_run', 'dropped_merge']) {
+        assert.deepEqual(hints[name], { readOnlyHint: false, destructiveHint: true, openWorldHint: true }, name);
+      }
       const inbox = await client.callTool({ name: 'dropped_list_ideas', arguments: {} });
       assert.deepEqual(inbox.structuredContent.ideas, []);
       const { resources } = await client.listResources();

@@ -2,6 +2,7 @@ import { listSelectedRepos } from './providers.mjs';
 import { recordedMetrics } from './run-benchmark.mjs';
 import { getBlindPending } from './taste-review.mjs';
 import { shortlist } from './store.mjs';
+import { resolveRepositoryName } from './repository-name.mjs';
 
 const reviewPageSize = 20;
 const parse = (value) => (value == null ? null : JSON.parse(value));
@@ -71,7 +72,8 @@ function summarize(ctx, row, cache) {
 }
 
 export function workspaceHome(ctx, { project, offset = 0 } = {}) {
-  const filter = project?.trim() || '';
+  const selected = (ctx.services?.listSelectedRepos ?? listSelectedRepos)(ctx).map((r) => r.fullName);
+  const filter = resolveRepositoryName(project, selected) ?? project?.trim() ?? '';
   const args = [ctx.owner, filter, filter];
   const rows = ctx.db.prepare(runProjection + runJoins + pending + sort).all(...args, reviewPageSize, offset);
   const pendingCount =
@@ -82,7 +84,6 @@ export function workspaceHome(ctx, { project, offset = 0 } = {}) {
     .all(...args, 3, 0);
   const cache = new Map();
   const blind = getBlindPending(ctx, rows.map(row => row.runId));
-  const selected = (ctx.services?.listSelectedRepos ?? listSelectedRepos)(ctx).map((r) => r.fullName);
   const historical = ctx.db
     .prepare('SELECT DISTINCT repo FROM experiment_runs WHERE owner=? AND repo IS NOT NULL ORDER BY repo')
     .all(ctx.owner);

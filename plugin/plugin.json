@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "dropped-chatgpt",
-  "version": "1.0.3",
+  "version": "1.0.6",
   "description": "Save an idea, match it to a real project, and review a measured experiment before deciding whether to keep it.",
   "repository": "https://github.com/jayozer/dropped-chatgpt",
   "keywords": [
@@ -23,7 +23,7 @@
           "Write",
           "Interactive"
         ],
-        "composerIcon": "./assets/icon.png",
+        "composerIcon": "./assets/monogram.png",
         "logo": "./assets/icon.png",
         "brandColor": "#0578A8",
         "defaultPrompt": [

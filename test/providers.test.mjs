@@ -139,7 +139,8 @@ test('repository picker enforces user scope and the 50 repo limit; file evidence
   await assert.rejects(getRepoEvidence({...ctx,owner:'stranger'},{repository:'tester/repo0'}),/outside/);
   const files=await listRepoFiles(ctx,{repository:'tester/repo0',prefix:'src'});
   assert.deepEqual(files.paths,[{path:'src/entry.js',type:'file'}]);
-  const ev=await getRepoEvidence(ctx,{repository:'tester/repo0',path:'src/entry.js'});
+  await assert.rejects(getRepoEvidence(ctx,{repository:'wrong/repo0'}),/outside/);
+  const ev=await getRepoEvidence(ctx,{repository:'Repo_0',path:'src/entry.js'});
   assert.equal(ev.text,'one');assert.equal(ev.sha,BASE);assert.match(ev.url,new RegExp(BASE));
   assert.ok(calls.some(({url})=>url.pathname==='/repositories/21'));
 });

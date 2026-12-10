@@ -21,7 +21,7 @@ import { isBlindPending } from './taste-review.mjs';
 import { getRun } from './worker.mjs';
 import { inspectPR, mergeReviewedPR, getXPost, providerStatus } from './providers.mjs';
 import { readPublicSource } from './source.mjs';
-import { unlock } from './auth.mjs';
+import { claimPanelAccess, requestPanelAccess, unlock } from './auth.mjs';
 
 const string = { type: 'string', minLength: 1, maxLength: 1000 };
 const note = { type: 'string', minLength: 1, maxLength: 16000 };
@@ -37,12 +37,17 @@ const choices = (...values) => ({ type: 'string', enum: values });
 const owner = { ownerOnly: true };
 const read = { annotations: { readOnlyHint: true } };
 export function coreTools(register) {
+  register('dropped_request_panel_access', 'Start a five-minute local panel authorization request for the owner to confirm in a terminal.',
+    obj(), requestPanelAccess, { raw: true, localOnly: true, meta: { ui: { visibility: ['app'] } } });
+  register('dropped_claim_panel_access', 'Check an existing panel request and collect its short-lived owner grant once approved.',
+    obj({ requestId: { type: 'string', pattern: '^[0-9A-F]{16}$' }, claimKey: { type: 'string', pattern: '^[A-Za-z0-9_-]{43}$' } },
+      ['requestId', 'claimKey']), claimPanelAccess, { raw: true, localOnly: true, meta: { ui: { visibility: ['app'] } } });
   register(
     'dropped_unlock_controls',
     'Unlock this account’s interactive owner controls for this panel.',
     obj({ code: { type: 'string', minLength: 12, maxLength: 256 } }, ['code']),
     (ctx, { code }) => unlock(ctx, code),
-    { raw: true, meta: { ui: { visibility: ['app'] } } },
+    { raw: true, hostedOnly: true, meta: { ui: { visibility: ['app'] } } },
   );
   register(
     'dropped_save_idea',

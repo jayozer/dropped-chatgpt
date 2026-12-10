@@ -1,0 +1,7 @@
+I bookmark posts about tools and techniques while walking the dog or looking after my baby. By the time I’m back at my desk, I’ve usually forgotten which idea might finish a project I care about. Sometimes three ideas could help the same project, and I need a small way to try one.
+
+Dropped is for developers and solo builders with a backlog of saved links and working repositories. Save a link in chat or import a selected X bookmark folder. Ask “What’s worth trying today?” and get up to three suggestions. Each includes a verified quote from the source, a matching passage in a selected GitHub repository and the smallest test worth running. Come back later or reject a suggestion, and Dropped remembers.
+
+A research feed can tell me a tool exists. Dropped helps me decide whether changing my own project is worth it. I can discuss the test in chat, approve the brief and have Codex build a candidate on a branch. The Workspace shows both revisions on the same cases. For a visual change, I can watch a blind A/B replay and rate what I prefer. I can take a surprising result back into chat and reopen that exact case. The decision to keep, drop or merge stays with me.
+
+In our public JevZero example, the original passed three of five routing and labeling cases. The candidate passed all five. Open the draft and see the contract reach review at 0.65, then inspect the case just below the cutoff. Anyone can replay those results locally without connecting an account.

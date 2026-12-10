@@ -39,17 +39,18 @@ The diagram follows an existing repo. If no idea fits, Dropped can say so. If I 
 - **What makes the evidence convincing?** ChatGPT explains the fit. MCP tools verify the quote and repo reference. A benchmark runner measures both revisions with the same inputs and scoring code. In the side panel I can see how the original and new versions handled the same task in my project. The Capture clip points back to that run.
 - **How much do I delegate?** In auto mode I choose the eligible repos and threshold. Dropped logs each experiment before building, so the next run can take the next outstanding idea. I own the final Keep or Drop decision and authorize any merge separately.
 
-## One-minute demo on my project
+## One-minute product demo
 
-I saved an OpenAI Developers post about turning model decisions into routes and labels. My JevZero project already recognized signature requests on attachments. We tested whether those requests reached human review.
+**Save the idea. Test it on a real project.**
 
-| Time | Action and narration |
+| Time | What to show |
 | --- | --- |
-| 0–10 s | Open the saved idea. “I bookmark things while I’m away from my desk. I want to know which one could help something I already built.” |
-| 10–22 s | Open the source quote and JevZero evidence. Show the brief that connects an existing signature score to the review queue. |
-| 22–40 s | Open the experiment. Five fixed cases ran on each revision. Correct review routes and labels went from 3/5 to 5/5. At 0.65 the candidate sends the contract to review. At 0.64 it stays out unless another review rule applies. |
-| 40–52 s | Open the cutoff case. Send it to chat, ask “Why did this one change?”, then return to the same case. Play the reviewed Capture clip if time allows. |
-| 52–60 s | Show draft PR #1 awaiting a human decision. “I can open the code and see the evidence before I decide whether to keep it.” |
+| 0–5 s | Open on the real JevZero draft and the five-case result, 3/5 → 5/5. It is waiting for the owner to decide. |
+| 5–15 s | Rewind to the exact `@dropped` prompt that saved the source. Show the conversation beside its entry in **My drops**, then show the selected X folder as a second way in. |
+| 15–45 s | Show why the saved idea fits a selected project. Open the evidence, show **Try this**, **Revisit later** and **Reject**, then discuss the smallest test. Show how the owner opts into a scheduled check, chooses eligible repos and sets the automatic-build score threshold. |
+| 45–60 s | Review the actual signature-routing draft. Compare the case at 0.65 with the control at 0.64, show how to discuss a case, then hold on the draft and its owner’s decision. |
+
+The chat footage comes from a real local Codex session using Dropped. Local scheduled checks need the desktop app and computer running. The signature-routing draft came from the original approved experiment. The policy shown demonstrates how an owner can opt in to future automatic builds.
 
 **What OpenAI contributed.** ChatGPT proposed the fit and test. Dropped verified the source and repository passages. Codex generated the candidate on its own branch. The fixed benchmark produced the scores. The recorded JevZero build used the API-backed worker. We also verified the signed-in subscription builder in a separate disposable experiment. [End-to-end walkthrough](docs/end-to-end-test.md)
 

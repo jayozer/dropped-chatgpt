@@ -362,6 +362,7 @@ window.droppedReview = function createReviewScreens({
         empty(
           'No experiments awaiting review',
           'Completed experiments appear here when they are ready for a decision.',
+          button('Open JevZero demo', () => go('publicDemo', null, null, 'signature-at-cutoff'), 'primary'),
           button('Browse experiments', () => go('benchmark', null, null)),
         ),
       );
@@ -468,7 +469,7 @@ window.droppedReview = function createReviewScreens({
     if (!Object.keys(value).length) box.append(code(value));
     return box;
   }
-  function caseSelection(run, results, getMetric) {
+  function caseSelection(run, results, getMetric, discussRecordedCase) {
     const cases = results.cases || [];
     if (!cases.length) return p('No per-case outputs were recorded.', 'muted');
     const isComparison = results.kind !== 'acceptance';
@@ -520,7 +521,7 @@ window.droppedReview = function createReviewScreens({
       if (c.expected !== undefined)
         raw.append(h(3, 'Expected output'), code(c.expected));
       const feedback = group('case-feedback');
-      const discuss = button(
+      const discuss = discussRecordedCase ? discussRecordedCase(c) : button(
         'Discuss this case',
         async () => {
           const reply = await bridge.explainCase({
@@ -638,7 +639,7 @@ window.droppedReview = function createReviewScreens({
     }
     return outcome.childElementCount ? outcome : null;
   }
-  function measurements(run, results) {
+  function measurements(run, results, discussRecordedCase) {
     const metrics = results.metrics || [];
     const control = el('select');
     control.setAttribute('aria-label', 'Metric');
@@ -664,7 +665,7 @@ window.droppedReview = function createReviewScreens({
     }
     control.addEventListener('change', paint);
     paint();
-    const detail = caseSelection(run, results, current);
+    const detail = caseSelection(run, results, current, discussRecordedCase);
     return group(
       'measured-view',
       group(
@@ -735,5 +736,21 @@ window.droppedReview = function createReviewScreens({
       run.brief?.change ? details : null,
     );
   }
-  return { workspace, measurements, experimentHeader, capturePlayer };
+  async function publicDemo() {
+    const demo = await bridge.call('dropped_public_demo');
+    const discuss = (item) => action('Discuss this case',
+      'Explain the ' + item.title + ' case from the recorded public JevZero demo. ' +
+      'Open dropped_public_demo with caseId ' + item.id + ' to inspect the published results. ' +
+      'If I ask to go back, reopen that same case.', 'primary');
+    return group('workspace-screen',
+      group('experiment-header',
+        button('← Workspace', () => go('workspace', null, null, null, null), 'back-link'),
+        group('section-bar', h(1, demo.title), el('span', 'Recorded public demo', 'review-badge')),
+        link(demo.repository, demo.repositoryUrl),
+        p(demo.brief), el('blockquote', demo.source.quote, 'quote'),
+        link(demo.source.title, demo.source.url), p(demo.test),
+        row(link('Read PR #1', demo.prUrl), link('Compare tested revisions', demo.compareUrl))),
+      measurements(demo, demo.results, discuss));
+  }
+  return { workspace, publicDemo, measurements, experimentHeader, capturePlayer };
 };

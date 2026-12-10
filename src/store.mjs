@@ -4,6 +4,7 @@ import { dirname } from 'node:path';
 import { checkProviderId, requireBuildProvider } from './build-options.mjs';
 import { getTasteReview, publicReviewRuns } from './taste-review.mjs';
 import { readPublicSource } from './source.mjs';
+import { projectLabelMatches, resolveRepositoryName } from './repository-name.mjs';
 import { DatabaseSync } from 'node:sqlite';
 import { getRepoEvidence, getRepoHead, listSelectedRepos, getXPost } from './providers.mjs';
 import { enqueueRun, getBenchmarkPlan, listRunsForIdea, getRun } from './worker.mjs';
@@ -55,6 +56,15 @@ const dependencies = (ctx) => ({
   enqueueRun,
   ...ctx.services,
 });
+function selectedProjectNames(ctx) {
+  return dependencies(ctx).listSelectedRepos(ctx).map(repo => repo.fullName);
+}
+
+export function projectName(ctx, input) {
+  if (!input?.trim()) return input;
+  return resolveRepositoryName(input, selectedProjectNames(ctx)) ?? input.trim();
+}
+
 export function normalizedUrl(input) {
   const u = new URL(input);
   if (!['http:', 'https:'].includes(u.protocol) || u.username || u.password)
@@ -100,7 +110,7 @@ export function saveIdea(ctx, { url, text = '', title, source, project }) {
   const label = (title || (body ? body.split('\n')[0] : new URL(link).hostname)).slice(0, 240);
   db.prepare(
     'INSERT INTO ideas(owner,id,dedup,title,url,text,source,digest,project,createdAt,updatedAt) VALUES(?,?,?,?,?,?,?,?,?,?,?)',
-  ).run(owner, id, key, label, link, body, provenance, digest(body), project || null, now(ctx), now(ctx));
+  ).run(owner, id, key, label, link, body, provenance, digest(body), projectName(ctx, project) || null, now(ctx), now(ctx));
   return readIdea(ctx, id);
 }
 
@@ -119,9 +129,11 @@ export function listIdeas(ctx, options = {}) {
       'SELECT id,title,url,source,project,state,until,createdAt,updatedAt FROM ideas WHERE owner=? ORDER BY updatedAt DESC,id',
     )
     .all(ctx.owner);
+  const selected = options.project ? selectedProjectNames(ctx) : [];
+  const project = resolveRepositoryName(options.project, selected) ?? options.project;
   return ideas.filter(
     (i) =>
-      (!options.project || i.project === options.project) &&
+      (!project || projectLabelMatches(i.project, project, selected)) &&
       (!options.query || i.title.toLowerCase().includes(options.query.toLowerCase())),
   );
 }
@@ -185,6 +197,7 @@ export function addNote(ctx, { ideaId, note }) {
 }
 export function assignProject(ctx, { ideaId, project }) {
   const existing = readIdea(ctx, ideaId);
+  project = projectName(ctx, project);
   if (existing.project === (project || null)) return existing;
   ctx.db
     .prepare('UPDATE ideas SET project=?,updatedAt=? WHERE owner=? AND id=?')
@@ -198,14 +211,16 @@ function available(ctx, idea) {
 function selectedFit(ctx, ideaId, repository) {
   const row = ctx.db
     .prepare(
-      'SELECT f.payload FROM fits f JOIN ideas i ON i.owner=f.owner AND i.id=f.ideaId WHERE f.owner=? AND f.ideaId=? AND f.repository=? AND f.sourceDigest=i.digest',
+      'SELECT f.payload FROM fits f JOIN ideas i ON i.owner=f.owner AND i.id=f.ideaId WHERE f.owner=? AND f.ideaId=? AND f.repository=? COLLATE NOCASE AND f.sourceDigest=i.digest ORDER BY f.updatedAt DESC LIMIT 1',
     )
     .get(ctx.owner, ideaId, repository);
   if (!row) throw new Error('Verify a source quote and repo reference for this idea first.');
   return JSON.parse(row.payload);
 }
 export async function verifyFit(ctx, args) {
-  const { ideaId, repository, path, reason, test } = args;
+  const { ideaId, path, reason, test } = args;
+  const selected = selectedProjectNames(ctx);
+  const repository = resolveRepositoryName(args.repository, selected) ?? args.repository;
   const idea = readIdea(ctx, ideaId);
   const sourceQuote = required(args.sourceQuote, 'Source quote');
   const repoQuote = required(args.repoQuote, 'Repository quote');
@@ -217,7 +232,7 @@ export async function verifyFit(ctx, args) {
   const plan = await deps.getBenchmarkPlan(ctx, repository);
   const breakdown = {
     verifiedEvidence: 40,
-    projectAlignment: idea.project?.toLowerCase() === repository.toLowerCase() ? 30 : 15,
+    projectAlignment: projectLabelMatches(idea.project, repository, selected) ? 30 : 15,
     testability: plan ? 20 : 10,
     boundedChange: args.bounded ? 10 : 0,
   };
@@ -250,10 +265,10 @@ export async function verifyFit(ctx, args) {
   return fit;
 }
 function ranked(ctx, project) {
-  const selected = new Set(dependencies(ctx).listSelectedRepos(ctx).map(r => r.fullName.toLowerCase()));
-  const filter = project?.trim().toLowerCase();
-  if (!selected.size || (filter && !selected.has(filter))) return [];
-  const repos = filter ? [filter] : [...selected];
+  const selected = selectedProjectNames(ctx);
+  const filter = resolveRepositoryName(project, selected);
+  if (!selected.length || (project?.trim() && !filter)) return [];
+  const repos = filter ? [filter] : selected;
   const injectedRuns = ctx.services?.listRunsForIdea;
   const skipRecorded = injectedRuns ? '' : `AND NOT EXISTS (
     SELECT 1 FROM experiment_runs r WHERE r.owner=f.owner AND r.idea_id=f.ideaId AND r.repo=f.repository COLLATE NOCASE)`;
@@ -280,7 +295,8 @@ export function shortlist(ctx, project) {
 }
 
 export async function saveBrief(ctx, args, { onlyIfMissing = false } = {}) {
-  const { ideaId, repository = null } = args;
+  const { ideaId } = args;
+  const repository = projectName(ctx, args.repository) ?? null;
   const idea = readIdea(ctx, ideaId);
   if (idea.state === 'rejected') throw new Error('Restore this idea first.');
   const fit = repository ? selectedFit(ctx, ideaId, repository) : null;
