@@ -1,0 +1,37 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "dropped-chatgpt",
+  "version": "1.0.3",
+  "description": "Save an idea, match it to a real project, and review a measured experiment before deciding whether to keep it.",
+  "repository": "https://github.com/jayozer/dropped-chatgpt",
+  "keywords": [
+    "bookmarks",
+    "experiments",
+    "repositories",
+    "benchmarks"
+  ],
+  "extensions": {
+    "com.openai": {
+      "onboardingSkill": "./skills/setup/SKILL.md",
+      "interface": {
+        "displayName": "dropped.",
+        "shortDescription": "Test ideas on your projects",
+        "longDescription": "Collect posts, papers, tools, and notes. Find a project that could benefit, discuss a small test, and compare the results in ChatGPT.",
+        "category": "Developer Tools",
+        "capabilities": [
+          "Read",
+          "Write",
+          "Interactive"
+        ],
+        "composerIcon": "./assets/icon.png",
+        "logo": "./assets/icon.png",
+        "brandColor": "#0578A8",
+        "defaultPrompt": [
+          "What have I saved that’s worth trying on my projects?",
+          "Save this idea for later in dropped.",
+          "Open my dropped. Workspace and show me which experiments are ready for review."
+        ]
+      }
+    }
+  }
+}

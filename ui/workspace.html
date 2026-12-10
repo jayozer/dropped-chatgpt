@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>dropped.</title>
+  <style>/* APP_STYLE */</style>
+</head>
+<body>
+  <div id="shell">
+    <header class="top">
+      <div class="identity">
+        <button class="home-button" data-view="workspace" aria-label="Open workspace"><span class="brand">dropped<span class="brand-stop">.</span></span></button>
+        <span class="location" id="location">Workspace</span>
+      </div>
+      <div class="actions">
+        <button id="refresh" class="quiet" type="button">Refresh</button>
+        <details id="view-menu"><summary>Views</summary>
+          <nav id="nav" aria-label="Workspace views">
+            <button data-view="workspace">Workspace</button>
+            <button data-view="answer">Recommendations</button>
+            <button data-view="inbox">Inbox</button>
+            <button data-view="idea">Idea</button>
+            <button data-view="benchmark">Experiments</button>
+            <button data-view="setup">Setup</button>
+          </nav>
+        </details>
+      </div>
+    </header>
+    <main id="main" tabindex="-1" aria-busy="true"><p>Opening your workspace…</p></main>
+    <p id="status" role="status" aria-live="polite"></p>
+  </div>
+  <script>/* APP_BRIDGE */</script>
+  <script>/* APP_REVIEW */</script>
+  <script>/* APP_TASTE */</script>
+  <script>/* APP_LOGIC */</script>
+</body>
+</html>

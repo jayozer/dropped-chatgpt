@@ -1,0 +1,19 @@
+services:
+  gateway:
+    build:
+      context: .
+      target: gateway
+    environment:
+      OPENAI_API_KEY: ${OPENAI_API_KEY:?Set the worker project's OpenAI API key}
+      DROPPED_MODEL: ${DROPPED_MODEL:?Set the Codex model name used in the worker config}
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    restart: unless-stopped
+    networks: [builders, upstream]
+networks:
+  builders:
+    name: dropped-build
+    internal: true
+  upstream:
+    name: dropped-model-upstream

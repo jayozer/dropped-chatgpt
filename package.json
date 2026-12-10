@@ -1,0 +1,26 @@
+{
+  "name": "dropped-chatgpt",
+  "version": "1.0.3",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "start": "node src/server.mjs",
+    "stdio": "node src/server.mjs --stdio",
+    "worker": "node src/worker.mjs",
+    "test": "node --test",
+    "package:plugin": "node scripts/package.mjs",
+    "owner-code": "node src/server.mjs --owner-code",
+    "setup:x": "node scripts/setup-x.mjs",
+    "setup:local": "node scripts/setup-local.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "ajv": "8.20.0",
+    "cheerio": "1.2.0",
+    "ipaddr.js": "2.4.0",
+    "jose": "6.2.17"
+  }
+}

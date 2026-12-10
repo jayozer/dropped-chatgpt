@@ -1,0 +1,53 @@
+{
+  "release": "1.0.2",
+  "date": "2026-12-10",
+  "scope": "Disposable standalone POC through the installed local marketplace stdio command, signed-in Codex CLI and offline Docker benchmark",
+  "briefVersion": 1,
+  "ownerGrantRequired": true,
+  "repeatedApprovalReusedId": true,
+  "testImage": "sha256:39d3783c9c446cb9db32346e4ab627dedb9b96a5fbb2a36eeaf9ecad0d1abec1",
+  "runId": "14eb703b-1ad6-43af-9a92-92246a3c7595",
+  "status": "review",
+  "provider": "local_chatgpt",
+  "metric": {
+    "id": "exact",
+    "kind": "exact_match",
+    "label": "Correct greeting",
+    "unit": "fraction",
+    "direction": "higher",
+    "base": null,
+    "candidate": 1,
+    "delta": null
+  },
+  "kind": "acceptance",
+  "outcome": "pass",
+  "cases": [
+    {
+      "id": "single-name",
+      "input": "Ada",
+      "expected": "Hello, Ada!",
+      "base": null,
+      "candidate": "Hello, Ada!"
+    }
+  ],
+  "head": "78b7e6a7279dbfdceac1866044737e7707804360",
+  "capture": "handoff_required",
+  "pr": null,
+  "changedFiles": [
+    {
+      "path": "greet.mjs",
+      "deleted": false
+    }
+  ],
+  "route": {
+    "view": "experiment",
+    "local": true,
+    "ideaId": "7fc84ed6-bb65-4383-ba3f-15f157d4e44a",
+    "runId": "14eb703b-1ad6-43af-9a92-92246a3c7595",
+    "caseId": "single-name",
+    "metricId": "exact"
+  },
+  "eligibleForRating": true,
+  "hasVote": false,
+  "hasDecision": false
+}
